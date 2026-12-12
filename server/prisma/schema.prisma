@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Channel {
+  EMAIL
+  SMS
+}
+
+enum NotificationStatus {
+  SCHEDULED
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum AttemptStatus {
+  SUCCESS
+  FAILED
+}
+
+model Notification {
+  id               Int                @id @default(autoincrement())
+  recipient        String             @db.VarChar(255)
+  message          String             @db.Text
+  primaryChannel   Channel
+  fallbackChannel  Channel?
+  scheduledAt      DateTime
+  status           NotificationStatus @default(SCHEDULED)
+  deliveredChannel Channel?
+  lastError        String?            @db.Text
+  sentAt           DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  attempts DeliveryAttempt[]
+
+  @@index([status])
+  @@index([primaryChannel])
+  @@index([createdAt])
+  @@index([scheduledAt])
+  @@map("notifications")
+}
+
+model DeliveryAttempt {
+  id             Int           @id @default(autoincrement())
+  notificationId Int
+  channel        Channel
+  attemptNumber  Int
+  isFallback     Boolean
+  status         AttemptStatus
+  latencyMs      String
+  errorMessage   String?       @db.Text()
+  createdAt      DateTime      @default(now())
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, attemptNumber])
+  @@map("delivery_attempts")
+}

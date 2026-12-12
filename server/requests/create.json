@@ -1,0 +1,7 @@
+{
+  "recipient": "user_42",
+  "message": "hello",
+  "primaryChannel": "EMAIL",
+  "fallbackChannel": "SMS",
+  "delaySeconds": 0
+}
